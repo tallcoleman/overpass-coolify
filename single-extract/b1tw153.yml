@@ -5,8 +5,8 @@
 # overpass-init as the base of the image built from Dockerfile (which adds
 # scripts/). Override without editing this file by setting OVERPASS_IMAGE (host
 # env, .env, or a Coolify environment variable), e.g.
-# OVERPASS_IMAGE=b1tw153/overpass-api:0.7.62.11-r22
-x-overpass-image: &overpass-image "${OVERPASS_IMAGE:-b1tw153/overpass-api:0.7.62.11-r21}"
+# OVERPASS_IMAGE=b1tw153/overpass-api:0.7.62.11-rNN
+x-overpass-image: &overpass-image "${OVERPASS_IMAGE:-b1tw153/overpass-api:0.7.62.11-r22}"
 
 # The region: the extract to import and its matching minute replication folder,
 # both from OpenStreetMap France. Override with environment variables.
@@ -66,6 +66,8 @@ services:
       OVERPASS_META_MODE: "yes"
       OVERPASS_DIFF_URL: *diff-url
       OVERPASS_REPLICATE_ID: auto
+      # Minutely source. Set rather than detected at startup (honored from r22).
+      OVERPASS_UPDATE_FREQUENCY: 60
       OVERPASS_AREAS: "yes"
       # Total memory (bytes) the dispatcher lets running queries reserve; each
       # query asks for 512 MiB by default. The entrypoint's default is 768 GiB,

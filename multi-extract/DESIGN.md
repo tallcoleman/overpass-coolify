@@ -45,12 +45,12 @@ Checked against download.openstreetmap.fr in October and November 2026.
 
 ## What it relies on in the b1tw153 image
 
-Checked in `0.7.62.11-r21`.
+Checked in `0.7.62.11-r22`.
 
 - The image contains `osmium-tool` (1.15.0), `curl`, `bash` and `perl` (with `IO::Compress::Gzip`), but no Python, and runs as uid/gid 10001. The sidecar therefore needs no image of its own. The image is published for `linux/amd64` only, so on Apple Silicon set `DOCKER_DEFAULT_PLATFORM=linux/amd64` (it runs under emulation).
 - `fetch_osc.sh` rejects any `OVERPASS_DIFF_URL` that doesn't start with `http://` or `https://`, so the stream must be served over HTTP (`file://` doesn't work). It requires a `Last-Modified` header on `state.txt`, and supports only 60, 3600 and 86400 second intervals, so the merged stream must stay minute-numbered.
-- `run_osm3s.sh` detects the update frequency at startup from the `Last-Modified` times of the three newest per-sequence state files (`N`, `N-1`, `N-2`), averaging the gaps: under 30 minutes means minutely. `OVERPASS_UPDATE_FREQUENCY` is always overwritten by this, so it isn't set.
-- If frequency detection fails (for example against an empty stream), the entrypoint stops its processes and idles, unhealthy, instead of exiting. A restart policy never retries it, so `overpass` must not start before the stream is seeded.
+- `run_osm3s.sh` uses `OVERPASS_UPDATE_FREQUENCY` when it is set to 60, 3600 or 86400 (from r22). Otherwise it detects the frequency at startup from the `Last-Modified` times of the three newest per-sequence state files. The compose file sets it to 60, so detection is skipped and doesn't depend on how many sequences the merged stream has published yet.
+- `overpass` still must not start before the stream is seeded, because `fetch_osc.sh` needs the stream's `state.txt` and init needs the snapshot. Init waits for both, and `overpass` waits for init.
 - `apply_osc_to_db.sh` applies every diff in `/opt/overpass/diff` above `replicate_id`, not only those `fetch_osc.sh` has checked against the source. Old cached diffs would be applied to a re-imported database, so init clears that cache whenever it clears the database.
 - nginx serves `/opt/overpass/static` at `/` and starts before the Overpass processes.
 - After the stream has stalled for more than about 45 minutes, `fetch_osc.sh` backs off to polling every 20 minutes (`PHASE3_DELAY=1200`), so `overpass` can trail a resumed stream by that much.
@@ -79,9 +79,9 @@ On a mismatch, the sidecar discards the stream and snapshot and bootstraps again
 
 ### Seeding the stream
 
-The stream is seeded only when it doesn't exist yet. An existing head is never overwritten, since re-seeding a live stream at a later `S'` would make the database skip the diffs in between. Seeding writes the per-sequence `state.txt` files for `S-2`, `S-1` and `S`, each with its mtime set to its own `timestamp=`, then the root `state.txt`. Without those three files, frequency detection fails and `overpass` idles.
+The stream is seeded only when it doesn't exist yet. An existing head is never overwritten, since re-seeding a live stream at a later `S'` would make the database skip the diffs in between. Seeding writes the per-sequence `state.txt` files for `S-2`, `S-1` and `S`, each with its mtime set to its own `timestamp=`, then the root `state.txt`. Without those three files, frequency detection would fail and `overpass` would idle. The compose file now sets `OVERPASS_UPDATE_FREQUENCY`, so detection doesn't run, but the files keep the stream valid for an image that ignores the setting (before r22) or a deployment that leaves it unset.
 
-Catch-up sets each published `N.state.txt`'s mtime the same way. Diffs are published in bursts, but nginx's `Last-Modified` values stay about 60 seconds apart, so an `overpass` restart right after a burst or a long stall still detects a minutely stream.
+Catch-up sets each published `N.state.txt`'s mtime the same way. Diffs are published in bursts, but nginx's `Last-Modified` values stay about 60 seconds apart, so if detection does run, an `overpass` restart right after a burst or a long stall still detects a minutely stream.
 
 ### Publishing in bursts
 

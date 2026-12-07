@@ -47,7 +47,7 @@ Coolify clones the repo and builds the image from `Dockerfile` on each deploy. A
 | `SNAPSHOT_KEEP_HOURS` | `72` | How long the snapshot is kept after an import, for a fast re-import |
 | `MERGE_LAG_ALERT_MINUTES` | `30` | The sidecar turns unhealthy when the merged head is older than this and not advancing |
 | `SIDECAR_MEM_LIMIT` | `1g` | Sidecar memory limit. Raise it for many or large regions |
-| `OVERPASS_IMAGE` | `b1tw153/overpass-api:0.7.62.11-r21` | Upstream image for `overpass`, and the base of the image built for the other two |
+| `OVERPASS_IMAGE` | `b1tw153/overpass-api:0.7.62.11-r22` | Upstream image for `overpass`, and the base of the image built for the other two |
 
 Enter the values without quotes. Trailing slashes are fine, so URLs from the download page's "copy link" can be pasted as they are. The regions must be adjacent or overlapping extracts from the same OSM France replication tree, since the merge relies on them sharing planet sequence numbers.
 
