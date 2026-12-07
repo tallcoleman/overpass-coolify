@@ -30,10 +30,10 @@ Coolify clones the repo and builds the `overpass-init` image from `Dockerfile` o
 
 These settings in `b1tw153.yml` matter for a small host:
 
-- **Pinned image.** The default is `b1tw153/overpass-api:0.7.62.11-r21`, the first release whose `fetch_osc.sh` polls download.openstreetmap.fr correctly. Override it with `OVERPASS_IMAGE`.
+- **Pinned image.** The default is `b1tw153/overpass-api:0.7.62.11-r22`. Use r21 or later, since r21 is the first release whose `fetch_osc.sh` polls download.openstreetmap.fr correctly. r22 is the first that honors `OVERPASS_UPDATE_FREQUENCY`, which the compose file sets to 60. Override the image with `OVERPASS_IMAGE`.
 - **`stop_grace_period: 120s`** on `overpass`. On SIGTERM the entrypoint waits for the diff update in progress before stopping. Compose's 10-second default would kill it mid-write and risk corrupting the database. Minutely diffs on this extract apply in seconds, so 120 s is plenty.
 - **`DISPATCHER_BASE_SPACE: 2147483648`** (2 GiB). This is the total memory running queries may reserve, at 512 MiB per query by default. The entrypoint's default of 768 GiB lets heavy queries OOM a small host instead of being refused. The areas dispatcher gets the same value as a separate budget.
-- **No `OVERPASS_UPDATE_FREQUENCY`.** The image always detects the update frequency from the diff feed and overwrites this variable, so setting it has no effect.
+- **`OVERPASS_UPDATE_FREQUENCY` is set to 60.** The feed is minutely, so the frequency is configured rather than detected from the diff feed at startup. The image honors it from r22; earlier images ignore it and always detect.
 - **The `overpass-diff` volume** at `/opt/overpass/diff` keeps downloaded diffs and `fetch_osc.log` across redeploys.
 
 ## Healthcheck
