@@ -1,12 +1,18 @@
 # Overpass API for one OpenStreetMap France extract. Coolify deploys it from
 # the public Git repo (Base Directory /single-extract); see README.md.
 #
-# The one place to set the image. Every service uses it: overpass directly, and
-# overpass-init as the base of the image built from Dockerfile (which adds
-# scripts/). Override without editing this file by setting OVERPASS_IMAGE (host
-# env, .env, or a Coolify environment variable), e.g.
+# The one place to set the image: the base of the image both services build
+# from Dockerfile (which adds Debian security updates and scripts/). Override
+# without editing this file by setting OVERPASS_IMAGE (host env, .env, or a
+# Coolify environment variable), e.g.
 # OVERPASS_IMAGE=b1tw153/overpass-api:0.7.62.11-rNN
 x-overpass-image: &overpass-image "${OVERPASS_IMAGE:-b1tw153/overpass-api:0.7.62.11-r22}"
+
+# Both services build it the same way, so the second build is a cache hit.
+x-build: &build
+  context: .
+  args:
+    OVERPASS_IMAGE: *overpass-image
 
 # The region: the extract to import and its matching minute replication folder,
 # both from OpenStreetMap France. Override with environment variables.
@@ -19,10 +25,7 @@ volumes:
   overpass-diff: null
 services:
   overpass-init:
-    build:
-      context: .
-      args:
-        OVERPASS_IMAGE: *overpass-image
+    build: *build
     # The upstream image is amd64-only; without this, a build on an arm64 host
     # (e.g. Apple silicon) looks for an arm64 base and fails.
     platform: linux/amd64
@@ -46,7 +49,8 @@ services:
       IMPORT_FLUSH_SIZE: 4
 
   overpass:
-    image: *overpass-image
+    build: *build
+    platform: linux/amd64
     container_name: overpass
     # On SIGTERM the entrypoint waits for the in-progress diff update to finish
     # before stopping the dispatchers. Upstream suggests 600s for a planet DB;

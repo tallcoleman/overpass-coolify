@@ -1,9 +1,9 @@
 # Overpass API over several adjacent OpenStreetMap France regions, kept current
 # by a sidecar that merges the regions' minute diffs into one stream (osmium +
 # supercronic). Design: DESIGN.md. Coolify deploys it from the public Git repo
-# (Base Directory /multi-extract); see README.md. sidecar and overpass-init run
-# an image built from Dockerfile: the upstream image plus sidecar/ and
-# supercronic.
+# (Base Directory /multi-extract); see README.md. Every service runs an image
+# built from Dockerfile: the upstream image plus Debian security updates,
+# sidecar/ and supercronic.
 #
 # Configuration (Coolify environment variables, or .env locally):
 #   OSM_EXTRACT_URLS             (required) whitespace-separated extract URLs, e.g. .../<region>-latest.osm.pbf
@@ -13,7 +13,7 @@
 #   SNAPSHOT_KEEP_HOURS          72   how long the bootstrap snapshot is kept for a fast re-import
 #   MERGE_LAG_ALERT_MINUTES      30   sidecar turns unhealthy when the merged head is older than this
 #   SIDECAR_MEM_LIMIT            1g   sidecar memory limit (raise for many or country-sized regions)
-#   OVERPASS_IMAGE               b1tw153/overpass-api:0.7.62.11-r22 (also the base of the built image)
+#   OVERPASS_IMAGE               b1tw153/overpass-api:0.7.62.11-r22 (the base of the image every service builds)
 # Changing either region list takes effect on the next restart of the stack and
 # rebuilds the merged stream, the snapshot and the database.
 #
@@ -22,8 +22,8 @@
 
 x-overpass-image: &overpass-image "${OVERPASS_IMAGE:-b1tw153/overpass-api:0.7.62.11-r22}"
 
-# The image for sidecar and overpass-init. Both build it the same way, so the
-# second build is a cache hit.
+# The image for every service. All three build it the same way, so the later
+# builds are cache hits.
 x-build: &build
   context: .
   args:
@@ -109,7 +109,8 @@ services:
       IMPORT_FLUSH_SIZE: 4
 
   overpass:
-    image: *overpass-image
+    build: *build
+    platform: linux/amd64
     container_name: overpass
     restart: unless-stopped
     # On SIGTERM the entrypoint waits for the in-progress diff update to finish;

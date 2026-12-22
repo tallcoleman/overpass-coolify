@@ -5,7 +5,7 @@ This folder holds a Docker Compose deployment of the [`b1tw153/overpass-api`](ht
 ## Files
 
 - `b1tw153-multiregion.yml` is the Compose file.
-- `Dockerfile` builds the image that `sidecar` and `overpass-init` run: the upstream image (`OVERPASS_IMAGE`, passed as a build arg), plus [supercronic](https://github.com/aptible/supercronic) (pinned, SHA1-checked) and `sidecar/` copied to `/scripts`. `overpass` runs the upstream image unchanged.
+- `Dockerfile` builds the image that all three services run: the upstream image (`OVERPASS_IMAGE`, passed as a build arg) with pending Debian security updates applied, plus [supercronic](https://github.com/aptible/supercronic) (pinned, SHA1-checked) and `sidecar/` copied to `/scripts`. Docker caches the update layer, so later Debian fixes arrive with a rebuild without the cache (or a new `OVERPASS_IMAGE`).
 - `sidecar/` holds the scripts: `entrypoint.sh`, `bootstrap.sh`, `catch-up.sh` and `health.sh` (the sidecar), `init.sh` (the `overpass-init` command), `lib.sh` (shared helpers) and `tiebreak.pl` (the delete tie-break).
 - `tools/compare.sh A B` runs the same count queries against two Overpass endpoints (for example a single-extract and a multi-extract deployment) and marks the rows that differ.
 
@@ -47,7 +47,7 @@ Coolify clones the repo and builds the image from `Dockerfile` on each deploy. A
 | `SNAPSHOT_KEEP_HOURS` | `72` | How long the snapshot is kept after an import, for a fast re-import |
 | `MERGE_LAG_ALERT_MINUTES` | `30` | The sidecar turns unhealthy when the merged head is older than this and not advancing |
 | `SIDECAR_MEM_LIMIT` | `1g` | Sidecar memory limit. Raise it for many or large regions |
-| `OVERPASS_IMAGE` | `b1tw153/overpass-api:0.7.62.11-r22` | Upstream image for `overpass`, and the base of the image built for the other two |
+| `OVERPASS_IMAGE` | `b1tw153/overpass-api:0.7.62.11-r22` | Upstream image, the base of the image every service builds |
 
 Enter the values without quotes. Trailing slashes are fine, so URLs from the download page's "copy link" can be pasted as they are. The regions must be adjacent or overlapping extracts from the same OSM France replication tree, since the merge relies on them sharing planet sequence numbers.
 
