@@ -8,8 +8,8 @@ This setup replaced one based on the `wiktorn/overpass-api` image. The b1tw153 i
 
 ## Files
 
-- `b1tw153.yml` is the Compose file. It defines two services that share the `overpass-db` volume: `overpass-init` (one-shot database import) and `overpass` (the API server and update loop). The `overpass` service also mounts an `overpass-diff` volume, so downloaded minutely diffs and `fetch_osc.log` survive redeploys. Both services use one upstream image, set once at the top of the file (`x-overpass-image`). It defaults to a pinned tag and can be overridden with the `OVERPASS_IMAGE` environment variable, for example in Coolify, without editing the file. The region is set the same way, with `IMPORT_OSM_DATA_SOURCE` and `OVERPASS_DIFF_URL`, and defaults to Golden Horseshoe.
-- `Dockerfile` builds the `overpass-init` image: the upstream image (`OVERPASS_IMAGE`, passed as a build arg) with `scripts/` copied to `/scripts`.
+- `b1tw153.yml` is the Compose file. It defines two services that share the `overpass-db` volume: `overpass-init` (one-shot database import) and `overpass` (the API server and update loop). The `overpass` service also mounts an `overpass-diff` volume, so downloaded minutely diffs and `fetch_osc.log` survive redeploys. Both services run one image built from `Dockerfile` on the upstream image, which is set once at the top of the file (`x-overpass-image`). It defaults to a pinned tag and can be overridden with the `OVERPASS_IMAGE` environment variable, for example in Coolify, without editing the file. The region is set the same way, with `IMPORT_OSM_DATA_SOURCE` and `OVERPASS_DIFF_URL`, and defaults to Golden Horseshoe.
+- `Dockerfile` builds the image both services run: the upstream image (`OVERPASS_IMAGE`, passed as a build arg) with pending Debian security updates applied and `scripts/` copied to `/scripts`. Docker caches the update layer, so later Debian fixes arrive with a rebuild without the cache (or a new `OVERPASS_IMAGE`).
 - `scripts/init.sh` is the import script that `overpass-init` runs.
 
 ## Deploying on Coolify

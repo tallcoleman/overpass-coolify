@@ -113,9 +113,9 @@ supercronic runs `bootstrap.sh` and `catch-up.sh` at every tick. It doesn't star
 
 ### Scripts baked into a thin image
 
-Coolify deploys the stack from the public Git repo with the Docker Compose build pack, which builds `build:` services from the checkout. `Dockerfile` starts `FROM` the upstream image (`OVERPASS_IMAGE`, passed as a build arg) and adds supercronic and `sidecar/` at `/scripts`. `sidecar` and `overpass-init` both build it, and the second build is a cache hit. `overpass` runs the upstream image unchanged. So all three services still share one Overpass build, and one variable picks it.
+Coolify deploys the stack from the public Git repo with the Docker Compose build pack, which builds `build:` services from the checkout. `Dockerfile` starts `FROM` the upstream image (`OVERPASS_IMAGE`, passed as a build arg) applies pending Debian security updates (the upstream image lags them), and adds supercronic and `sidecar/` at `/scripts`. All three services build it, and the later builds are cache hits. So all three share one Overpass build, and one variable picks it.
 
-Both services pin `platform: linux/amd64`, because the upstream image and the supercronic binary are amd64-only. Without it, a build on an arm64 host looks for an arm64 base and fails.
+All three services pin `platform: linux/amd64`, because the upstream image and the supercronic binary are amd64-only. Without it, a build on an arm64 host looks for an arm64 base and fails.
 
 This replaced two earlier approaches:
 
